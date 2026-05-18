@@ -1,0 +1,40 @@
+# .gitignore
+node_modules/
+dist/
+build/
+.env
+.env.local
+.env.production
+.env.development
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Uploads (mas mantém a pasta vazia)
+uploads/
+!uploads/.gitkeep
+
+# Backup files
+*.bak
+*.backup
+
+# Testing
+coverage/
+
+# Temp files
+tmp/
+temp/

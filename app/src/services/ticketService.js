@@ -1,3 +1,4 @@
+// services/ticketService.js (Atualizado)
 import api from "./api";
 
 const ticketService = {
@@ -11,6 +12,7 @@ const ticketService = {
     return response.data;
   },
 
+  // Updated to include service_type_id and service_subcategory_id
   async createTicket(ticketData) {
     const response = await api.post("/tickets", ticketData);
     return response.data;
@@ -47,14 +49,6 @@ const ticketService = {
     return response.data;
   },
 
-  // Atribuir ticket para um agente
-  async assignTicket(id, agentId) {
-    const response = await api.put(`/tickets/${id}/assign`, {
-      agent_id: agentId,
-    });
-    return response.data;
-  },
-
   async uploadAttachment(ticketId, file) {
     const formData = new FormData();
     formData.append("file", file);
@@ -70,6 +64,23 @@ const ticketService = {
 
   async deleteTicket(id) {
     const response = await api.delete(`/tickets/${id}`);
+    return response.data;
+  },
+
+  // New methods for service-based filtering
+  async getTicketsByService(serviceTypeId) {
+    const response = await api.get(`/tickets/by-service/${serviceTypeId}`);
+    return response.data;
+  },
+
+  async getTicketsBySubcategory(subcategoryId) {
+    const response = await api.get(`/tickets/by-subcategory/${subcategoryId}`);
+    return response.data;
+  },
+
+  // Get service performance metrics
+  async getServicePerformance(params) {
+    const response = await api.get("/reports/service-performance", { params });
     return response.data;
   },
 };

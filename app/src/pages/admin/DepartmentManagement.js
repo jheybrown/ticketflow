@@ -1,4 +1,4 @@
-// DepartmentManagement.js - Versão com Tabs (sem clicar no departamento)
+// pages/admin/DepartmentManagement.js - Versão Profissional sem Grid
 import React, { useState } from "react";
 import {
   Box,
@@ -28,6 +28,12 @@ import {
   FormControlLabel,
   Tabs,
   Tab,
+  useTheme,
+  alpha,
+  Fade,
+  Zoom,
+  Tooltip,
+  Divider,
 } from "@mui/material";
 import {
   Add as AddIcon,
@@ -35,12 +41,17 @@ import {
   Delete as DeleteIcon,
   People as PeopleIcon,
   Schedule as ScheduleIcon,
-  TrendingUp as TrendingIcon,
   SupervisorAccount as SupervisorIcon,
   Person as PersonIcon,
   Star as StarIcon,
   Save as SaveIcon,
   List as ListIcon,
+  Business as BusinessIcon,
+  Refresh as RefreshIcon,
+  AccessTime as TimeIcon,
+  TrendingUp as TrendingUpIcon,
+  CheckCircle as CheckIcon,
+  Close as CloseIcon,
 } from "@mui/icons-material";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
@@ -59,6 +70,7 @@ const daysOfWeek = [
 
 // ==================== COMPONENTE PRINCIPAL ====================
 const DepartmentManagement = () => {
+  const theme = useTheme();
   const [openDialog, setOpenDialog] = useState(false);
   const [editingDept, setEditingDept] = useState(null);
   const [selectedDept, setSelectedDept] = useState(null);
@@ -67,7 +79,11 @@ const DepartmentManagement = () => {
 
   const queryClient = useQueryClient();
 
-  const { data: departments, isLoading } = useQuery({
+  const {
+    data: departments,
+    isLoading,
+    refetch,
+  } = useQuery({
     queryKey: ["departments"],
     queryFn: async () => {
       const response = await api.get("/departments");
@@ -96,6 +112,7 @@ const DepartmentManagement = () => {
       queryClient.invalidateQueries(["departments"]);
       toast.success("Departamento criado com sucesso");
       handleCloseDialog();
+      refetch();
     },
     onError: () => toast.error("Erro ao criar departamento"),
   });
@@ -109,6 +126,7 @@ const DepartmentManagement = () => {
       queryClient.invalidateQueries(["departments"]);
       toast.success("Departamento atualizado com sucesso");
       handleCloseDialog();
+      refetch();
     },
     onError: () => toast.error("Erro ao atualizar departamento"),
   });
@@ -124,6 +142,7 @@ const DepartmentManagement = () => {
         setActiveTab(0);
       }
       toast.success("Departamento excluído com sucesso");
+      refetch();
     },
     onError: () => toast.error("Erro ao excluir departamento"),
   });
@@ -161,240 +180,450 @@ const DepartmentManagement = () => {
   if (isLoading) return <LoadingSpinner />;
 
   return (
-    <Box sx={{ p: 3 }}>
-      <Typography variant="h4" fontWeight={700} gutterBottom>
-        Gestão de Departamentos
-      </Typography>
-      <Typography variant="body1" color="textSecondary" mb={4}>
-        Gerencie departamentos, equipes e horários de atendimento
-      </Typography>
-
-      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 3 }}>
-        {/* Lista de departamentos - Lado esquerdo */}
-        <Box sx={{ flex: "1 1 35%" }}>
-          <Paper sx={{ p: 2, borderRadius: 2 }}>
-            <Box
-              display="flex"
-              justifyContent="space-between"
-              alignItems="center"
-              mb={2}
-            >
-              <Typography variant="h6" fontWeight={600}>
-                Departamentos
-              </Typography>
-              <Button
-                variant="contained"
-                startIcon={<AddIcon />}
-                onClick={() => handleOpenDialog()}
-                size="small"
-                sx={{ bgcolor: "#dc2626", "&:hover": { bgcolor: "#b91c1c" } }}
+    <Fade in timeout={500}>
+      <Box sx={{ width: "100%", p: { xs: 2, md: 3 } }}>
+        {/* Header */}
+        <Paper
+          elevation={0}
+          sx={{
+            width: "100%",
+            p: 3,
+            mb: 3,
+            borderRadius: 2,
+            bgcolor: "#ffffff",
+            border: `1px solid ${alpha("#e2e8f0", 0.8)}`,
+          }}
+        >
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              gap: 2,
+              flexWrap: "wrap",
+              justifyContent: "space-between",
+            }}
+          >
+            <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+              <Avatar
+                sx={{
+                  bgcolor: alpha("#dc2626", 0.1),
+                  color: "#dc2626",
+                  width: 48,
+                  height: 48,
+                }}
               >
-                Novo
-              </Button>
+                <BusinessIcon />
+              </Avatar>
+              <Box>
+                <Typography
+                  variant="h4"
+                  fontWeight={800}
+                  sx={{ color: "#334155" }}
+                >
+                  Gestão de Departamentos
+                </Typography>
+                <Typography variant="body1" sx={{ color: "#64748b" }}>
+                  Gerencie departamentos, equipes e horários de atendimento
+                </Typography>
+              </Box>
             </Box>
+            <Button
+              variant="contained"
+              startIcon={<AddIcon />}
+              onClick={() => handleOpenDialog()}
+              sx={{
+                bgcolor: "#dc2626",
+                "&:hover": { bgcolor: "#b91c1c" },
+                px: 3,
+                borderRadius: 2,
+              }}
+            >
+              Novo Departamento
+            </Button>
+          </Box>
+        </Paper>
 
-            <TableContainer>
-              <Table>
-                <TableHead>
-                  <TableRow>
-                    <TableCell>Departamento</TableCell>
-                    <TableCell align="right">Ações</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {departments?.map((dept) => (
-                    <TableRow
-                      key={dept.id}
-                      hover
-                      sx={{
-                        cursor: "pointer",
-                        bgcolor:
-                          selectedDept?.id === dept.id ? "#fee2e2" : "inherit",
-                        "&:hover": { bgcolor: "#fef3c7" },
-                      }}
-                      onClick={() => handleSelectDepartment(dept)}
-                    >
-                      <TableCell>
-                        <Typography fontWeight={500}>{dept.name}</Typography>
-                        <Typography
-                          variant="caption"
-                          color="textSecondary"
-                          display="block"
-                        >
-                          {dept.description || "Sem descrição"}
-                        </Typography>
-                      </TableCell>
-                      <TableCell align="right">
-                        <IconButton
-                          size="small"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleOpenDialog(dept);
-                          }}
-                        >
-                          <EditIcon fontSize="small" />
-                        </IconButton>
-                        <IconButton
-                          size="small"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (window.confirm(`Excluir ${dept.name}?`)) {
-                              deleteMutation.mutate(dept.id);
-                            }
-                          }}
-                        >
-                          <DeleteIcon
-                            fontSize="small"
-                            sx={{ color: "#dc2626" }}
-                          />
-                        </IconButton>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          </Paper>
-        </Box>
-
-        {/* Detalhes do departamento - Lado direito com Tabs */}
-        <Box sx={{ flex: "1 1 60%" }}>
-          {selectedDept ? (
-            <Paper sx={{ borderRadius: 2, overflow: "hidden" }}>
-              {/* Cabeçalho com métricas */}
+        {/* Layout Principal - Flexbox 2 colunas */}
+        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 3 }}>
+          {/* Lista de departamentos - Lado esquerdo */}
+          <Box sx={{ flex: "1 1 320px", minWidth: 280 }}>
+            <Paper
+              elevation={0}
+              sx={{
+                borderRadius: 2,
+                border: `1px solid ${alpha("#e2e8f0", 0.8)}`,
+                overflow: "hidden",
+              }}
+            >
               <Box
                 sx={{
                   p: 2,
+                  borderBottom: `1px solid ${alpha("#e2e8f0", 0.8)}`,
                   bgcolor: "#f8fafc",
-                  borderBottom: "1px solid #e2e8f0",
                 }}
               >
-                <Typography variant="h6" fontWeight={600}>
-                  {selectedDept.name}
+                <Typography
+                  variant="h6"
+                  fontWeight={700}
+                  sx={{ color: "#334155" }}
+                >
+                  Departamentos
                 </Typography>
-                <Typography variant="body2" color="textSecondary">
-                  {selectedDept.description || "Sem descrição"}
+                <Typography variant="caption" sx={{ color: "#94a3b8" }}>
+                  {departments?.length || 0} departamentos cadastrados
                 </Typography>
+              </Box>
 
-                {/* Métricas resumidas */}
-                {metrics && (
-                  <Box sx={{ display: "flex", gap: 2, mt: 2 }}>
-                    <Box>
-                      <Typography variant="caption" color="textSecondary">
-                        Total Tickets
-                      </Typography>
-                      <Typography variant="h6" fontWeight={700}>
-                        {metrics.metrics?.total_tickets || 0}
-                      </Typography>
+              <Box sx={{ maxHeight: 500, overflowY: "auto" }}>
+                {departments?.map((dept, index) => (
+                  <Zoom
+                    in
+                    key={dept.id}
+                    style={{ transitionDelay: `${index * 50}ms` }}
+                  >
+                    <Box
+                      sx={{
+                        cursor: "pointer",
+                        borderBottom: `1px solid ${alpha("#e2e8f0", 0.5)}`,
+                        bgcolor:
+                          selectedDept?.id === dept.id
+                            ? alpha("#dc2626", 0.05)
+                            : "transparent",
+                        transition: "all 0.2s",
+                        "&:hover": { bgcolor: alpha("#dc2626", 0.03) },
+                      }}
+                      onClick={() => handleSelectDepartment(dept)}
+                    >
+                      <Box
+                        sx={{
+                          p: 2,
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                        }}
+                      >
+                        <Box
+                          sx={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 1.5,
+                          }}
+                        >
+                          <Avatar
+                            sx={{
+                              width: 40,
+                              height: 40,
+                              bgcolor:
+                                selectedDept?.id === dept.id
+                                  ? alpha("#dc2626", 0.1)
+                                  : alpha("#94a3b8", 0.1),
+                              color:
+                                selectedDept?.id === dept.id
+                                  ? "#dc2626"
+                                  : "#64748b",
+                            }}
+                          >
+                            {dept.name?.charAt(0).toUpperCase()}
+                          </Avatar>
+                          <Box>
+                            <Typography
+                              fontWeight={600}
+                              sx={{ color: "#334155" }}
+                            >
+                              {dept.name}
+                            </Typography>
+                            <Typography
+                              variant="caption"
+                              sx={{ color: "#94a3b8" }}
+                            >
+                              {dept.description || "Sem descrição"}
+                            </Typography>
+                          </Box>
+                        </Box>
+                        <Box>
+                          <Tooltip title="Editar">
+                            <IconButton
+                              size="small"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleOpenDialog(dept);
+                              }}
+                              sx={{ color: "#64748b" }}
+                            >
+                              <EditIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                          <Tooltip title="Excluir">
+                            <IconButton
+                              size="small"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (window.confirm(`Excluir ${dept.name}?`)) {
+                                  deleteMutation.mutate(dept.id);
+                                }
+                              }}
+                              sx={{ color: "#dc2626" }}
+                            >
+                              <DeleteIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                        </Box>
+                      </Box>
                     </Box>
-                    <Box>
-                      <Typography variant="caption" color="textSecondary">
-                        Abertos
-                      </Typography>
-                      <Typography variant="h6" fontWeight={700} color="#f59e0b">
-                        {metrics.metrics?.open_tickets || 0}
-                      </Typography>
+                  </Zoom>
+                ))}
+              </Box>
+            </Paper>
+          </Box>
+
+          {/* Detalhes do departamento - Lado direito com Tabs */}
+          <Box sx={{ flex: "2 1 500px", minWidth: 400 }}>
+            {selectedDept ? (
+              <Fade in>
+                <Paper
+                  elevation={0}
+                  sx={{
+                    borderRadius: 2,
+                    border: `1px solid ${alpha("#e2e8f0", 0.8)}`,
+                    overflow: "hidden",
+                  }}
+                >
+                  {/* Cabeçalho com métricas */}
+                  <Box
+                    sx={{
+                      p: 2.5,
+                      bgcolor: "#f8fafc",
+                      borderBottom: `1px solid ${alpha("#e2e8f0", 0.8)}`,
+                    }}
+                  >
+                    <Box
+                      sx={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "flex-start",
+                        flexWrap: "wrap",
+                        gap: 2,
+                      }}
+                    >
+                      <Box>
+                        <Typography
+                          variant="h5"
+                          fontWeight={700}
+                          sx={{ color: "#334155" }}
+                        >
+                          {selectedDept.name}
+                        </Typography>
+                        <Typography variant="body2" sx={{ color: "#64748b" }}>
+                          {selectedDept.description || "Sem descrição"}
+                        </Typography>
+                      </Box>
+                      <Chip
+                        icon={<BusinessIcon />}
+                        label={`ID: ${selectedDept.id}`}
+                        size="small"
+                        variant="outlined"
+                      />
                     </Box>
-                    <Box>
-                      <Typography variant="caption" color="textSecondary">
-                        Tempo Médio
-                      </Typography>
-                      <Typography variant="h6" fontWeight={700}>
-                        {metrics.metrics?.avg_resolution_hours?.toFixed(1) || 0}
-                        h
-                      </Typography>
-                    </Box>
+
+                    {/* Métricas resumidas */}
+                    {metrics && (
+                      <Box
+                        sx={{
+                          display: "flex",
+                          gap: 3,
+                          mt: 2,
+                          pt: 2,
+                          borderTop: `1px solid ${alpha("#e2e8f0", 0.5)}`,
+                        }}
+                      >
+                        <Box>
+                          <Typography
+                            variant="caption"
+                            sx={{ color: "#94a3b8" }}
+                          >
+                            Total Tickets
+                          </Typography>
+                          <Typography
+                            variant="h5"
+                            fontWeight={700}
+                            sx={{ color: "#334155" }}
+                          >
+                            {metrics.metrics?.total_tickets || 0}
+                          </Typography>
+                        </Box>
+                        <Divider orientation="vertical" flexItem />
+                        <Box>
+                          <Typography
+                            variant="caption"
+                            sx={{ color: "#94a3b8" }}
+                          >
+                            Abertos
+                          </Typography>
+                          <Typography
+                            variant="h5"
+                            fontWeight={700}
+                            sx={{ color: "#f59e0b" }}
+                          >
+                            {metrics.metrics?.open_tickets || 0}
+                          </Typography>
+                        </Box>
+                        <Divider orientation="vertical" flexItem />
+                        <Box>
+                          <Typography
+                            variant="caption"
+                            sx={{ color: "#94a3b8" }}
+                          >
+                            Tempo Médio
+                          </Typography>
+                          <Typography
+                            variant="h5"
+                            fontWeight={700}
+                            sx={{ color: "#10b981" }}
+                          >
+                            {metrics.metrics?.avg_resolution_hours?.toFixed(
+                              1,
+                            ) || 0}
+                            h
+                          </Typography>
+                        </Box>
+                      </Box>
+                    )}
                   </Box>
-                )}
-              </Box>
 
-              {/* Tabs */}
-              <Tabs
-                value={activeTab}
-                onChange={(e, v) => setActiveTab(v)}
-                sx={{ borderBottom: 1, borderColor: "divider", px: 2 }}
+                  {/* Tabs */}
+                  <Tabs
+                    value={activeTab}
+                    onChange={(e, v) => setActiveTab(v)}
+                    sx={{
+                      px: 2,
+                      pt: 1,
+                      borderBottom: `1px solid ${alpha("#e2e8f0", 0.8)}`,
+                      "& .MuiTab-root.Mui-selected": { color: "#dc2626" },
+                      "& .MuiTabs-indicator": { backgroundColor: "#dc2626" },
+                    }}
+                  >
+                    <Tab
+                      icon={<PeopleIcon />}
+                      iconPosition="start"
+                      label="Membros"
+                    />
+                    <Tab
+                      icon={<ScheduleIcon />}
+                      iconPosition="start"
+                      label="Horário Comercial"
+                    />
+                  </Tabs>
+
+                  <Box sx={{ p: 2.5 }}>
+                    {activeTab === 0 && (
+                      <DepartmentMembers
+                        departmentId={selectedDept.id}
+                        departmentName={selectedDept.name}
+                      />
+                    )}
+                    {activeTab === 1 && (
+                      <BusinessHoursConfig
+                        departmentId={selectedDept.id}
+                        departmentName={selectedDept.name}
+                      />
+                    )}
+                  </Box>
+                </Paper>
+              </Fade>
+            ) : (
+              <Paper
+                elevation={0}
+                sx={{
+                  p: 4,
+                  textAlign: "center",
+                  borderRadius: 2,
+                  border: `1px solid ${alpha("#e2e8f0", 0.8)}`,
+                  bgcolor: "#f8fafc",
+                }}
               >
-                <Tab icon={<PeopleIcon />} label="Membros" />
-                <Tab icon={<ScheduleIcon />} label="Horário Comercial" />
-              </Tabs>
-
-              <Box sx={{ p: 2 }}>
-                {activeTab === 0 && (
-                  <DepartmentMembers
-                    departmentId={selectedDept.id}
-                    departmentName={selectedDept.name}
-                  />
-                )}
-                {activeTab === 1 && (
-                  <BusinessHoursConfig
-                    departmentId={selectedDept.id}
-                    departmentName={selectedDept.name}
-                  />
-                )}
-              </Box>
-            </Paper>
-          ) : (
-            <Paper sx={{ p: 4, textAlign: "center", borderRadius: 2 }}>
-              <ListIcon sx={{ fontSize: 48, color: "#cbd5e1", mb: 2 }} />
-              <Typography variant="h6" color="textSecondary">
-                Selecione um departamento
-              </Typography>
-              <Typography variant="body2" color="textSecondary">
-                Clique em um departamento à esquerda para ver os detalhes
-              </Typography>
-            </Paper>
-          )}
+                <ListIcon sx={{ fontSize: 64, color: "#cbd5e1", mb: 2 }} />
+                <Typography variant="h6" sx={{ color: "#64748b", mb: 1 }}>
+                  Nenhum departamento selecionado
+                </Typography>
+                <Typography variant="body2" sx={{ color: "#94a3b8" }}>
+                  Clique em um departamento à esquerda para visualizar os
+                  detalhes
+                </Typography>
+              </Paper>
+            )}
+          </Box>
         </Box>
-      </Box>
 
-      {/* Dialog de formulário */}
-      <Dialog
-        open={openDialog}
-        onClose={handleCloseDialog}
-        maxWidth="sm"
-        fullWidth
-      >
-        <DialogTitle>
-          {editingDept ? "Editar Departamento" : "Novo Departamento"}
-        </DialogTitle>
-        <DialogContent>
-          <TextField
-            fullWidth
-            label="Nome do Departamento"
-            value={formData.name}
-            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-            margin="normal"
-            required
-          />
-          <TextField
-            fullWidth
-            label="Descrição"
-            value={formData.description}
-            onChange={(e) =>
-              setFormData({ ...formData, description: e.target.value })
-            }
-            margin="normal"
-            multiline
-            rows={3}
-          />
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={handleCloseDialog}>Cancelar</Button>
-          <Button
-            onClick={handleSubmit}
-            variant="contained"
-            sx={{ bgcolor: "#dc2626", "&:hover": { bgcolor: "#b91c1c" } }}
+        {/* Dialog de formulário */}
+        <Dialog
+          open={openDialog}
+          onClose={handleCloseDialog}
+          maxWidth="sm"
+          fullWidth
+        >
+          <DialogTitle
+            sx={{
+              bgcolor: "#f8fafc",
+              borderBottom: `1px solid ${alpha("#e2e8f0", 0.8)}`,
+            }}
           >
-            {editingDept ? "Atualizar" : "Criar"}
-          </Button>
-        </DialogActions>
-      </Dialog>
-    </Box>
+            <Typography variant="h6" fontWeight={700} sx={{ color: "#334155" }}>
+              {editingDept ? "Editar Departamento" : "Novo Departamento"}
+            </Typography>
+          </DialogTitle>
+          <DialogContent sx={{ mt: 2 }}>
+            <TextField
+              fullWidth
+              label="Nome do Departamento"
+              value={formData.name}
+              onChange={(e) =>
+                setFormData({ ...formData, name: e.target.value })
+              }
+              margin="normal"
+              required
+              placeholder="Ex: Suporte Técnico"
+            />
+            <TextField
+              fullWidth
+              label="Descrição"
+              value={formData.description}
+              onChange={(e) =>
+                setFormData({ ...formData, description: e.target.value })
+              }
+              margin="normal"
+              multiline
+              rows={3}
+              placeholder="Descreva a responsabilidade deste departamento..."
+            />
+          </DialogContent>
+          <DialogActions
+            sx={{ p: 2.5, borderTop: `1px solid ${alpha("#e2e8f0", 0.8)}` }}
+          >
+            <Button
+              onClick={handleCloseDialog}
+              variant="outlined"
+              sx={{ borderColor: "#cbd5e1", color: "#64748b" }}
+            >
+              Cancelar
+            </Button>
+            <Button
+              onClick={handleSubmit}
+              variant="contained"
+              disabled={!formData.name}
+              sx={{ bgcolor: "#dc2626", "&:hover": { bgcolor: "#b91c1c" } }}
+            >
+              {editingDept ? "Atualizar" : "Criar"}
+            </Button>
+          </DialogActions>
+        </Dialog>
+      </Box>
+    </Fade>
   );
 };
 
 // ==================== COMPONENTE DE MEMBROS ====================
 const DepartmentMembers = ({ departmentId, departmentName }) => {
+  const theme = useTheme();
   const [openDialog, setOpenDialog] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
   const [isSupervisor, setIsSupervisor] = useState(false);
@@ -444,7 +673,9 @@ const DepartmentMembers = ({ departmentId, departmentName }) => {
     mutationFn: async ({ userId, isSupervisor }) => {
       await api.put(
         `/admin/departments/${departmentId}/members/${userId}/supervisor`,
-        { is_supervisor: isSupervisor },
+        {
+          is_supervisor: isSupervisor,
+        },
       );
     },
     onSuccess: () => {
@@ -476,12 +707,13 @@ const DepartmentMembers = ({ departmentId, departmentName }) => {
     }
   };
 
-  if (isLoading)
+  if (isLoading) {
     return (
-      <Box display="flex" justifyContent="center" p={4}>
+      <Box sx={{ display: "flex", justifyContent: "center", p: 4 }}>
         <CircularProgress sx={{ color: "#dc2626" }} />
       </Box>
     );
+  }
 
   const members = membersData?.members || [];
   const availableAgents = membersData?.available_agents || [];
@@ -506,107 +738,152 @@ const DepartmentMembers = ({ departmentId, departmentName }) => {
   return (
     <Box>
       {/* Estatísticas rápidas */}
-      <Box sx={{ display: "flex", gap: 2, mb: 3, flexWrap: "wrap" }}>
-        <Card sx={{ flex: 1, bgcolor: "#f8fafc" }}>
-          <CardContent>
-            <Typography variant="body2" color="textSecondary">
+      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2, mb: 3 }}>
+        <Card sx={{ flex: "1 1 120px", bgcolor: "#f8fafc", borderRadius: 2 }}>
+          <CardContent sx={{ textAlign: "center" }}>
+            <Typography variant="body2" sx={{ color: "#64748b" }}>
               Total
             </Typography>
-            <Typography variant="h5" fontWeight={700}>
+            <Typography variant="h4" fontWeight={700} sx={{ color: "#334155" }}>
               {stats.total}
             </Typography>
           </CardContent>
         </Card>
-        <Card sx={{ flex: 1, bgcolor: "#fee2e2" }}>
-          <CardContent>
-            <Typography variant="body2" color="textSecondary">
+        <Card
+          sx={{
+            flex: "1 1 120px",
+            bgcolor: alpha("#dc2626", 0.05),
+            borderRadius: 2,
+          }}
+        >
+          <CardContent sx={{ textAlign: "center" }}>
+            <Typography variant="body2" sx={{ color: "#64748b" }}>
               Supervisores
             </Typography>
-            <Typography variant="h5" fontWeight={700} color="#dc2626">
+            <Typography variant="h4" fontWeight={700} sx={{ color: "#dc2626" }}>
               {stats.supervisors}
             </Typography>
           </CardContent>
         </Card>
-        <Card sx={{ flex: 1, bgcolor: "#d1fae5" }}>
-          <CardContent>
-            <Typography variant="body2" color="textSecondary">
+        <Card
+          sx={{
+            flex: "1 1 120px",
+            bgcolor: alpha("#10b981", 0.05),
+            borderRadius: 2,
+          }}
+        >
+          <CardContent sx={{ textAlign: "center" }}>
+            <Typography variant="body2" sx={{ color: "#64748b" }}>
               Agentes
             </Typography>
-            <Typography variant="h5" fontWeight={700} color="#10b981">
+            <Typography variant="h4" fontWeight={700} sx={{ color: "#10b981" }}>
               {stats.agents}
             </Typography>
           </CardContent>
         </Card>
-        <Card sx={{ flex: 1, bgcolor: "#fef3c7" }}>
-          <CardContent>
-            <Typography variant="body2" color="textSecondary">
+        <Card
+          sx={{
+            flex: "1 1 120px",
+            bgcolor: alpha("#f59e0b", 0.05),
+            borderRadius: 2,
+          }}
+        >
+          <CardContent sx={{ textAlign: "center" }}>
+            <Typography variant="body2" sx={{ color: "#64748b" }}>
               Tickets Ativos
             </Typography>
-            <Typography variant="h5" fontWeight={700} color="#f59e0b">
+            <Typography variant="h4" fontWeight={700} sx={{ color: "#f59e0b" }}>
               {stats.activeTickets}
             </Typography>
           </CardContent>
         </Card>
       </Box>
 
-      <Alert severity="info" sx={{ mb: 2 }}>
+      <Alert severity="info" sx={{ mb: 2, borderRadius: 2 }}>
         <strong>Auto-atribuição:</strong> Tickets são atribuídos ao agente com
         menos tickets ativos.
         {stats.agents === 0 && (
-          <span style={{ color: "#dc2626", display: "block" }}>
+          <span style={{ color: "#dc2626", display: "block", marginTop: 4 }}>
             ⚠️ Adicione agentes para auto-atribuição!
           </span>
         )}
       </Alert>
 
-      <Box display="flex" justifyContent="flex-end" mb={2}>
+      <Box sx={{ display: "flex", justifyContent: "flex-end", mb: 2 }}>
         <Button
           variant="contained"
           startIcon={<AddIcon />}
           onClick={handleOpenDialog}
           size="small"
           disabled={availableAgents.length === 0}
-          sx={{ bgcolor: "#dc2626" }}
+          sx={{
+            bgcolor: "#dc2626",
+            "&:hover": { bgcolor: "#b91c1c" },
+            borderRadius: 2,
+          }}
         >
           Adicionar Membro
         </Button>
       </Box>
 
       {members.length === 0 ? (
-        <Alert severity="warning">Nenhum membro neste departamento.</Alert>
+        <Alert severity="warning" sx={{ borderRadius: 2 }}>
+          Nenhum membro neste departamento.
+        </Alert>
       ) : (
         <>
+          {/* Supervisores */}
           {supervisors.length > 0 && (
             <>
               <Typography
                 variant="subtitle2"
-                fontWeight={600}
-                sx={{ mt: 1, mb: 1, color: "#dc2626" }}
+                fontWeight={700}
+                sx={{
+                  mt: 2,
+                  mb: 1.5,
+                  color: "#dc2626",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 0.5,
+                }}
               >
-                <SupervisorIcon
-                  sx={{ fontSize: 16, mr: 0.5, verticalAlign: "middle" }}
-                />{" "}
-                Supervisores
+                <SupervisorIcon sx={{ fontSize: 18 }} /> Supervisores (
+                {supervisors.length})
               </Typography>
-              <TableContainer>
+              <TableContainer
+                component={Paper}
+                elevation={0}
+                sx={{
+                  border: `1px solid ${alpha("#e2e8f0", 0.8)}`,
+                  borderRadius: 2,
+                }}
+              >
                 <Table size="small">
-                  <TableHead>
+                  <TableHead sx={{ bgcolor: "#f8fafc" }}>
                     <TableRow>
-                      <TableCell>Membro</TableCell>
-                      <TableCell>Email</TableCell>
-                      <TableCell>Tickets</TableCell>
-                      <TableCell align="right">Ações</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }}>Membro</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }}>Email</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }}>Tickets</TableCell>
+                      <TableCell align="right" sx={{ fontWeight: 600 }}>
+                        Ações
+                      </TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
                     {supervisors.map((member) => (
                       <TableRow key={member.id} hover>
                         <TableCell>
-                          <Box display="flex" alignItems="center" gap={1}>
+                          <Box
+                            sx={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 1,
+                            }}
+                          >
                             <Avatar
                               sx={{ width: 32, height: 32, bgcolor: "#dc2626" }}
                             >
-                              {member.name?.charAt(0)}
+                              {member.name?.charAt(0).toUpperCase()}
                             </Avatar>
                             <Typography variant="body2" fontWeight={500}>
                               {member.name}
@@ -616,31 +893,40 @@ const DepartmentMembers = ({ departmentId, departmentName }) => {
                         <TableCell>{member.email}</TableCell>
                         <TableCell>
                           <Chip
-                            label={`${member.active_tickets || 0}`}
+                            label={member.active_tickets || 0}
                             size="small"
+                            variant="outlined"
                           />
                         </TableCell>
                         <TableCell align="right">
-                          <IconButton
-                            size="small"
-                            onClick={() =>
-                              updateSupervisorMutation.mutate({
-                                userId: member.id,
-                                isSupervisor: false,
-                              })
-                            }
-                          >
-                            <StarIcon sx={{ color: "#f59e0b" }} />
-                          </IconButton>
-                          <IconButton
-                            size="small"
-                            onClick={() => {
-                              if (window.confirm(`Remover ${member.name}?`))
-                                removeMemberMutation.mutate(member.id);
-                            }}
-                          >
-                            <DeleteIcon sx={{ color: "#dc2626" }} />
-                          </IconButton>
+                          <Tooltip title="Remover supervisor">
+                            <IconButton
+                              size="small"
+                              onClick={() =>
+                                updateSupervisorMutation.mutate({
+                                  userId: member.id,
+                                  isSupervisor: false,
+                                })
+                              }
+                            >
+                              <StarIcon
+                                sx={{ color: "#f59e0b", fontSize: 18 }}
+                              />
+                            </IconButton>
+                          </Tooltip>
+                          <Tooltip title="Remover membro">
+                            <IconButton
+                              size="small"
+                              onClick={() => {
+                                if (window.confirm(`Remover ${member.name}?`))
+                                  removeMemberMutation.mutate(member.id);
+                              }}
+                            >
+                              <DeleteIcon
+                                sx={{ color: "#dc2626", fontSize: 18 }}
+                              />
+                            </IconButton>
+                          </Tooltip>
                         </TableCell>
                       </TableRow>
                     ))}
@@ -650,37 +936,57 @@ const DepartmentMembers = ({ departmentId, departmentName }) => {
             </>
           )}
 
+          {/* Agentes */}
           {agents.length > 0 && (
             <>
               <Typography
                 variant="subtitle2"
-                fontWeight={600}
-                sx={{ mt: 2, mb: 1, color: "#64748b" }}
+                fontWeight={700}
+                sx={{
+                  mt: 3,
+                  mb: 1.5,
+                  color: "#64748b",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 0.5,
+                }}
               >
-                <PersonIcon
-                  sx={{ fontSize: 16, mr: 0.5, verticalAlign: "middle" }}
-                />{" "}
-                Agentes
+                <PersonIcon sx={{ fontSize: 18 }} /> Agentes ({agents.length})
               </Typography>
-              <TableContainer>
+              <TableContainer
+                component={Paper}
+                elevation={0}
+                sx={{
+                  border: `1px solid ${alpha("#e2e8f0", 0.8)}`,
+                  borderRadius: 2,
+                }}
+              >
                 <Table size="small">
-                  <TableHead>
+                  <TableHead sx={{ bgcolor: "#f8fafc" }}>
                     <TableRow>
-                      <TableCell>Agente</TableCell>
-                      <TableCell>Email</TableCell>
-                      <TableCell>Tickets</TableCell>
-                      <TableCell align="right">Ações</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }}>Agente</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }}>Email</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }}>Tickets</TableCell>
+                      <TableCell align="right" sx={{ fontWeight: 600 }}>
+                        Ações
+                      </TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
                     {agents.map((member) => (
                       <TableRow key={member.id} hover>
                         <TableCell>
-                          <Box display="flex" alignItems="center" gap={1}>
+                          <Box
+                            sx={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 1,
+                            }}
+                          >
                             <Avatar
                               sx={{ width: 32, height: 32, bgcolor: "#64748b" }}
                             >
-                              {member.name?.charAt(0)}
+                              {member.name?.charAt(0).toUpperCase()}
                             </Avatar>
                             <Typography variant="body2" fontWeight={500}>
                               {member.name}
@@ -690,31 +996,40 @@ const DepartmentMembers = ({ departmentId, departmentName }) => {
                         <TableCell>{member.email}</TableCell>
                         <TableCell>
                           <Chip
-                            label={`${member.active_tickets || 0}`}
+                            label={member.active_tickets || 0}
                             size="small"
+                            variant="outlined"
                           />
                         </TableCell>
                         <TableCell align="right">
-                          <IconButton
-                            size="small"
-                            onClick={() =>
-                              updateSupervisorMutation.mutate({
-                                userId: member.id,
-                                isSupervisor: true,
-                              })
-                            }
-                          >
-                            <SupervisorIcon sx={{ color: "#f59e0b" }} />
-                          </IconButton>
-                          <IconButton
-                            size="small"
-                            onClick={() => {
-                              if (window.confirm(`Remover ${member.name}?`))
-                                removeMemberMutation.mutate(member.id);
-                            }}
-                          >
-                            <DeleteIcon sx={{ color: "#dc2626" }} />
-                          </IconButton>
+                          <Tooltip title="Tornar supervisor">
+                            <IconButton
+                              size="small"
+                              onClick={() =>
+                                updateSupervisorMutation.mutate({
+                                  userId: member.id,
+                                  isSupervisor: true,
+                                })
+                              }
+                            >
+                              <SupervisorIcon
+                                sx={{ color: "#f59e0b", fontSize: 18 }}
+                              />
+                            </IconButton>
+                          </Tooltip>
+                          <Tooltip title="Remover membro">
+                            <IconButton
+                              size="small"
+                              onClick={() => {
+                                if (window.confirm(`Remover ${member.name}?`))
+                                  removeMemberMutation.mutate(member.id);
+                              }}
+                            >
+                              <DeleteIcon
+                                sx={{ color: "#dc2626", fontSize: 18 }}
+                              />
+                            </IconButton>
+                          </Tooltip>
                         </TableCell>
                       </TableRow>
                     ))}
@@ -733,8 +1048,17 @@ const DepartmentMembers = ({ departmentId, departmentName }) => {
         maxWidth="sm"
         fullWidth
       >
-        <DialogTitle>Adicionar Membro</DialogTitle>
-        <DialogContent>
+        <DialogTitle
+          sx={{
+            bgcolor: "#f8fafc",
+            borderBottom: `1px solid ${alpha("#e2e8f0", 0.8)}`,
+          }}
+        >
+          <Typography variant="h6" fontWeight={700}>
+            Adicionar Membro
+          </Typography>
+        </DialogTitle>
+        <DialogContent sx={{ mt: 2 }}>
           {availableAgents.length === 0 ? (
             <Alert severity="warning">
               Não há agentes disponíveis.{" "}
@@ -759,7 +1083,7 @@ const DepartmentMembers = ({ departmentId, departmentName }) => {
                   <MenuItem key={agent.id} value={agent.id}>
                     <Box>
                       <Typography variant="body2">{agent.name}</Typography>
-                      <Typography variant="caption" color="textSecondary">
+                      <Typography variant="caption" sx={{ color: "#94a3b8" }}>
                         {agent.email} -{" "}
                         {agent.role === "supervisor" ? "Supervisor" : "Agente"}
                       </Typography>
@@ -786,8 +1110,12 @@ const DepartmentMembers = ({ departmentId, departmentName }) => {
             </>
           )}
         </DialogContent>
-        <DialogActions>
-          <Button onClick={handleCloseDialog}>Cancelar</Button>
+        <DialogActions
+          sx={{ p: 2.5, borderTop: `1px solid ${alpha("#e2e8f0", 0.8)}` }}
+        >
+          <Button onClick={handleCloseDialog} variant="outlined">
+            Cancelar
+          </Button>
           <Button
             onClick={handleAddMember}
             variant="contained"
@@ -804,6 +1132,7 @@ const DepartmentMembers = ({ departmentId, departmentName }) => {
 
 // ==================== COMPONENTE DE HORÁRIO COMERCIAL ====================
 const BusinessHoursConfig = ({ departmentId, departmentName }) => {
+  const theme = useTheme();
   const [businessHours, setBusinessHours] = useState({});
   const queryClient = useQueryClient();
 
@@ -851,35 +1180,44 @@ const BusinessHoursConfig = ({ departmentId, departmentName }) => {
     }));
   };
 
-  if (isLoading)
+  if (isLoading) {
     return (
-      <Box display="flex" justifyContent="center" p={4}>
+      <Box sx={{ display: "flex", justifyContent: "center", p: 4 }}>
         <CircularProgress sx={{ color: "#dc2626" }} />
       </Box>
     );
+  }
 
   return (
     <Box>
-      <Alert severity="info" sx={{ mb: 2 }}>
-        Horário comercial usado para cálculo do SLA. Fora do horário, o tempo
-        não é contabilizado.
+      <Alert severity="info" sx={{ mb: 2, borderRadius: 2 }}>
+        <strong>Horário comercial</strong> - Usado para cálculo do SLA. Fora do
+        horário, o tempo não é contabilizado.
       </Alert>
 
-      <TableContainer>
+      <TableContainer
+        component={Paper}
+        elevation={0}
+        sx={{ border: `1px solid ${alpha("#e2e8f0", 0.8)}`, borderRadius: 2 }}
+      >
         <Table size="small">
-          <TableHead>
+          <TableHead sx={{ bgcolor: "#f8fafc" }}>
             <TableRow>
-              <TableCell>Dia</TableCell>
-              <TableCell align="center">Ativo</TableCell>
-              <TableCell>Início</TableCell>
-              <TableCell>Fim</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Dia</TableCell>
+              <TableCell align="center" sx={{ fontWeight: 600 }}>
+                Ativo
+              </TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Início</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Fim</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
             {daysOfWeek.map((day) => (
               <TableRow key={day.id}>
                 <TableCell>
-                  <Typography fontWeight={500}>{day.name}</Typography>
+                  <Typography fontWeight={500} sx={{ color: "#334155" }}>
+                    {day.name}
+                  </Typography>
                 </TableCell>
                 <TableCell align="center">
                   <Switch
@@ -926,13 +1264,17 @@ const BusinessHoursConfig = ({ departmentId, departmentName }) => {
         </Table>
       </TableContainer>
 
-      <Box display="flex" justifyContent="flex-end" mt={3}>
+      <Box sx={{ display: "flex", justifyContent: "flex-end", mt: 3 }}>
         <Button
           variant="contained"
           startIcon={<SaveIcon />}
           onClick={() => updateMutation.mutate(businessHours)}
           disabled={updateMutation.isPending}
-          sx={{ bgcolor: "#dc2626" }}
+          sx={{
+            bgcolor: "#dc2626",
+            "&:hover": { bgcolor: "#b91c1c" },
+            borderRadius: 2,
+          }}
         >
           {updateMutation.isPending ? (
             <CircularProgress size={24} />

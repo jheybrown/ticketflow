@@ -2158,6 +2158,577 @@ app.post(
   },
 );
 
+// ==================== SERVICE MANAGEMENT API ROUTES ====================
+
+// Get all service types
+app.get("/api/services/types", authenticate, async (req, res) => {
+  try {
+    const [services] = await pool.query(
+      "SELECT * FROM service_types WHERE is_active = 1 ORDER BY display_order, name",
+    );
+    res.json(services);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Erro ao buscar tipos de serviço" });
+  }
+});
+
+// Admin: Create/Update/Delete service types
+app.post(
+  "/api/admin/services/types",
+  authenticate,
+  authorize("admin"),
+  async (req, res) => {
+    try {
+      const { name, description, icon, color, display_order } = req.body;
+      const [result] = await pool.query(
+        "INSERT INTO service_types (name, description, icon, color, display_order) VALUES (?, ?, ?, ?, ?)",
+        [name, description, icon, color, display_order || 0],
+      );
+      res
+        .status(201)
+        .json({ message: "Tipo de serviço criado", id: result.insertId });
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: "Erro ao criar tipo de serviço" });
+    }
+  },
+);
+
+app.put(
+  "/api/admin/services/types/:id",
+  authenticate,
+  authorize("admin"),
+  async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { name, description, icon, color, is_active, display_order } =
+        req.body;
+      await pool.query(
+        "UPDATE service_types SET name = ?, description = ?, icon = ?, color = ?, is_active = ?, display_order = ? WHERE id = ?",
+        [name, description, icon, color, is_active, display_order, id],
+      );
+      res.json({ message: "Tipo de serviço atualizado" });
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: "Erro ao atualizar tipo de serviço" });
+    }
+  },
+);
+
+app.delete(
+  "/api/admin/services/types/:id",
+  authenticate,
+  authorize("admin"),
+  async (req, res) => {
+    try {
+      const { id } = req.params;
+      await pool.query("DELETE FROM service_types WHERE id = ?", [id]);
+      res.json({ message: "Tipo de serviço removido" });
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: "Erro ao remover tipo de serviço" });
+    }
+  },
+);
+
+// Get services available for a specific department (with subcategories)
+app.get(
+  "/api/departments/:departmentId/services",
+  authenticate,
+  async (req, res) => {
+    try {
+      const { departmentId } = req.params;
+
+      const [services] = await pool.query(
+        `SELECT ds.*, st.name, st.description, st.icon, st.color,
+              (SELECT COUNT(*) FROM service_subcategories ss WHERE ss.department_service_id = ds.id AND ss.is_active = 1) as subcategories_count
+       FROM department_services ds
+       JOIN service_types st ON ds.service_type_id = st.id
+       WHERE ds.department_id = ? AND ds.is_active = 1 AND st.is_active = 1
+       ORDER BY ds.display_order, st.name`,
+        [departmentId],
+      );
+
+      // Get subcategories for each service
+      for (let service of services) {
+        const [subcategories] = await pool.query(
+          `SELECT * FROM service_subcategories 
+         WHERE department_service_id = ? AND is_active = 1 
+         ORDER BY display_order, name`,
+          [service.id],
+        );
+        service.subcategories = subcategories;
+      }
+
+      res.json(services);
+    } catch (error) {
+      console.error(error);
+      res
+        .status(500)
+        .json({ error: "Erro ao buscar serviços do departamento" });
+    }
+  },
+);
+
+// Admin: Assign service to department
+app.post(
+  "/api/admin/departments/:departmentId/services",
+  authenticate,
+  authorize("admin"),
+  async (req, res) => {
+    try {
+      const { departmentId } = req.params;
+      const {
+        service_type_id,
+        display_order,
+        requires_approval,
+        estimated_resolution_hours,
+      } = req.body;
+
+      const [result] = await pool.query(
+        `INSERT INTO department_services (department_id, service_type_id, display_order, requires_approval, estimated_resolution_hours)
+       VALUES (?, ?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE is_active = 1, display_order = ?, requires_approval = ?, estimated_resolution_hours = ?`,
+        [
+          departmentId,
+          service_type_id,
+          display_order || 0,
+          requires_approval || false,
+          estimated_resolution_hours || 24,
+          display_order || 0,
+          requires_approval || false,
+          estimated_resolution_hours || 24,
+        ],
+      );
+
+      res.json({
+        message: "Serviço associado ao departamento",
+        id: result.insertId,
+      });
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: "Erro ao associar serviço" });
+    }
+  },
+);
+
+// Admin: Remove service from department
+app.delete(
+  "/api/admin/departments/:departmentId/services/:serviceId",
+  authenticate,
+  authorize("admin"),
+  async (req, res) => {
+    try {
+      const { departmentId, serviceId } = req.params;
+      await pool.query(
+        "DELETE FROM department_services WHERE department_id = ? AND service_type_id = ?",
+        [departmentId, serviceId],
+      );
+      res.json({ message: "Serviço removido do departamento" });
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: "Erro ao remover serviço" });
+    }
+  },
+);
+
+// Admin: Create/Update/Delete subcategories
+app.post(
+  "/api/admin/department-services/:deptServiceId/subcategories",
+  authenticate,
+  authorize("admin"),
+  async (req, res) => {
+    try {
+      const { deptServiceId } = req.params;
+      const {
+        name,
+        description,
+        display_order,
+        requires_attachment,
+        requires_priority_override,
+        default_priority,
+      } = req.body;
+
+      const [result] = await pool.query(
+        `INSERT INTO service_subcategories (department_service_id, name, description, display_order, requires_attachment, requires_priority_override, default_priority)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [
+          deptServiceId,
+          name,
+          description,
+          display_order || 0,
+          requires_attachment || false,
+          requires_priority_override || false,
+          default_priority || "medium",
+        ],
+      );
+
+      res
+        .status(201)
+        .json({ message: "Subcategoria criada", id: result.insertId });
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: "Erro ao criar subcategoria" });
+    }
+  },
+);
+
+app.put(
+  "/api/admin/subcategories/:id",
+  authenticate,
+  authorize("admin"),
+  async (req, res) => {
+    try {
+      const { id } = req.params;
+      const {
+        name,
+        description,
+        is_active,
+        display_order,
+        requires_attachment,
+        requires_priority_override,
+        default_priority,
+      } = req.body;
+
+      await pool.query(
+        `UPDATE service_subcategories 
+       SET name = ?, description = ?, is_active = ?, display_order = ?, requires_attachment = ?, requires_priority_override = ?, default_priority = ?
+       WHERE id = ?`,
+        [
+          name,
+          description,
+          is_active,
+          display_order,
+          requires_attachment,
+          requires_priority_override,
+          default_priority,
+          id,
+        ],
+      );
+
+      res.json({ message: "Subcategoria atualizada" });
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: "Erro ao atualizar subcategoria" });
+    }
+  },
+);
+
+app.delete(
+  "/api/admin/subcategories/:id",
+  authenticate,
+  authorize("admin"),
+  async (req, res) => {
+    try {
+      const { id } = req.params;
+      await pool.query("DELETE FROM service_subcategories WHERE id = ?", [id]);
+      res.json({ message: "Subcategoria removida" });
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: "Erro ao remover subcategoria" });
+    }
+  },
+);
+
+// Updated ticket creation endpoint with service and subcategory
+app.post(
+  "/api/tickets",
+  authenticate,
+  [
+    body("title").notEmpty(),
+    body("description").notEmpty(),
+    body("department_id").isInt(),
+    body("service_type_id").isInt(),
+    body("service_subcategory_id").optional().isInt(),
+    body("priority").optional().isIn(["low", "medium", "high", "urgent"]),
+  ],
+  async (req, res) => {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
+    }
+
+    try {
+      const {
+        title,
+        description,
+        priority = "medium",
+        department_id,
+        service_type_id,
+        service_subcategory_id,
+        service_data = {},
+      } = req.body;
+
+      const ticketNumber = await generateTicketNumber();
+
+      // Verify service is available for this department
+      const [deptServices] = await pool.query(
+        "SELECT id FROM department_services WHERE department_id = ? AND service_type_id = ? AND is_active = 1",
+        [department_id, service_type_id],
+      );
+
+      if (deptServices.length === 0) {
+        return res
+          .status(400)
+          .json({ error: "Serviço não disponível para este departamento" });
+      }
+
+      const deptServiceId = deptServices[0].id;
+
+      // Verify subcategory if provided
+      if (service_subcategory_id) {
+        const [subcategories] = await pool.query(
+          "SELECT id FROM service_subcategories WHERE id = ? AND department_service_id = ? AND is_active = 1",
+          [service_subcategory_id, deptServiceId],
+        );
+        if (subcategories.length === 0) {
+          return res
+            .status(400)
+            .json({ error: "Subcategoria inválida para este serviço" });
+        }
+      }
+
+      // Get SLA deadlines
+      const { responseDeadline, resolutionDeadline } =
+        calculateSLADeadlines(priority);
+
+      // Find free agent for auto-assignment
+      const freeAgent = await findFreeAgent(department_id);
+      const assignedTo = freeAgent?.id || null;
+
+      const [result] = await pool.query(
+        `INSERT INTO tickets (
+          ticket_number, title, description, priority, department_id, 
+          service_type_id, service_subcategory_id, service_data,
+          assigned_to, created_by, 
+          sla_response_deadline, sla_resolution_deadline, assigned_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          ticketNumber,
+          title,
+          description,
+          priority,
+          department_id,
+          service_type_id,
+          service_subcategory_id,
+          JSON.stringify(service_data),
+          assignedTo,
+          req.user.id,
+          responseDeadline,
+          resolutionDeadline,
+          assignedTo ? new Date() : null,
+        ],
+      );
+
+      await sendTicketNotifications(result.insertId, "created");
+
+      await pool.query(
+        "INSERT INTO system_logs (user_id, action, description, ip_address) VALUES (?, ?, ?, ?)",
+        [
+          req.user.id,
+          "create_ticket",
+          `Criou ticket ${ticketNumber} - Serviço: ${service_type_id}`,
+          req.ip,
+        ],
+      );
+
+      res.status(201).json({
+        message: "Ticket criado com sucesso",
+        ticketId: result.insertId,
+        ticketNumber,
+        assignedTo,
+      });
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: "Erro interno do servidor" });
+    }
+  },
+);
+
+// ==================== ROTAS DO SUPERVISOR ====================
+
+// Dashboard do Supervisor
+app.get(
+  "/api/supervisor/dashboard",
+  authenticate,
+  authorize("supervisor"),
+  async (req, res) => {
+    try {
+      const { timeRange = "week" } = req.query;
+
+      // Buscar departamento do supervisor
+      const [userDepts] = await pool.query(
+        "SELECT department_id FROM user_departments WHERE user_id = ? AND is_supervisor = 1",
+        [req.user.id],
+      );
+
+      if (userDepts.length === 0) {
+        return res
+          .status(403)
+          .json({ error: "Usuário não é supervisor de nenhum departamento" });
+      }
+
+      const departmentId = userDepts[0].department_id;
+
+      // Métricas do departamento
+      const [metrics] = await pool.query(
+        `SELECT 
+        COUNT(*) as total,
+        SUM(CASE WHEN status IN ('open', 'in_progress') THEN 1 ELSE 0 END) as open_tickets,
+        SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) as in_progress,
+        SUM(CASE WHEN status = 'resolved' AND DATE(resolved_at) >= DATE_SUB(NOW(), INTERVAL 30 DAY) THEN 1 ELSE 0 END) as resolved,
+        SUM(CASE WHEN priority = 'urgent' AND status != 'resolved' THEN 1 ELSE 0 END) as urgent,
+        AVG(CASE WHEN first_response_at IS NOT NULL THEN TIMESTAMPDIFF(HOUR, created_at, first_response_at) END) as avg_response_hours,
+        AVG(CASE WHEN resolved_at IS NOT NULL THEN TIMESTAMPDIFF(HOUR, created_at, resolved_at) END) as avg_resolution_hours,
+        (SELECT COUNT(*) FROM users u JOIN user_departments ud ON u.id = ud.user_id WHERE ud.department_id = ? AND u.role = 'agent') as agent_count
+      FROM tickets 
+      WHERE department_id = ?`,
+        [departmentId, departmentId],
+      );
+
+      // SLA Compliance
+      const [slaData] = await pool.query(
+        `SELECT 
+        COUNT(*) as total,
+        SUM(CASE WHEN resolved_at <= sla_resolution_deadline THEN 1 ELSE 0 END) as met
+      FROM tickets 
+      WHERE department_id = ? AND status IN ('resolved', 'closed')`,
+        [departmentId],
+      );
+
+      const slaCompliance =
+        slaData[0]?.total > 0
+          ? Math.round((slaData[0].met / slaData[0].total) * 100)
+          : 0;
+
+      // Tendência (últimos 7 dias)
+      const [trend] = await pool.query(
+        `SELECT 
+        DATE(created_at) as date,
+        COUNT(*) as created,
+        SUM(CASE WHEN resolved_at IS NOT NULL AND DATE(resolved_at) = DATE(created_at) THEN 1 ELSE 0 END) as resolved
+      FROM tickets 
+      WHERE department_id = ? AND created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)
+      GROUP BY DATE(created_at)
+      ORDER BY date ASC`,
+        [departmentId],
+      );
+
+      // Distribuição por prioridade
+      const [priorityDist] = await pool.query(
+        `SELECT 
+        priority as name,
+        COUNT(*) as count,
+        CASE priority 
+          WHEN 'urgent' THEN '#dc2626'
+          WHEN 'high' THEN '#f97316' 
+          WHEN 'medium' THEN '#eab308'
+          WHEN 'low' THEN '#10b981'
+        END as color
+      FROM tickets 
+      WHERE department_id = ? AND status != 'resolved'
+      GROUP BY priority`,
+        [departmentId],
+      );
+
+      // Performance dos agentes
+      const [agents] = await pool.query(
+        `SELECT 
+        u.id, u.name, u.email,
+        COUNT(CASE WHEN t.status = 'resolved' THEN 1 END) as resolved,
+        COUNT(CASE WHEN t.status = 'in_progress' THEN 1 END) as in_progress,
+        AVG(CASE WHEN t.resolved_at IS NOT NULL THEN TIMESTAMPDIFF(HOUR, t.created_at, t.resolved_at) END) as avg_resolution,
+        ROUND(AVG(CASE WHEN t.resolved_at <= t.sla_resolution_deadline THEN 100 ELSE 0 END)) as sla_compliance,
+        AVG(CASE WHEN t.satisfaction IS NOT NULL THEN t.satisfaction END) as satisfaction
+      FROM users u
+      LEFT JOIN tickets t ON u.id = t.assigned_to
+      JOIN user_departments ud ON u.id = ud.user_id
+      WHERE ud.department_id = ? AND u.role = 'agent'
+      GROUP BY u.id`,
+        [departmentId],
+      );
+
+      // Atividades recentes
+      const [activities] = await pool.query(
+        `SELECT l.*, u.name as user_name
+      FROM system_logs l
+      JOIN users u ON l.user_id = u.id
+      JOIN user_departments ud ON u.id = ud.user_id
+      WHERE ud.department_id = ?
+      ORDER BY l.created_at DESC
+      LIMIT 20`,
+        [departmentId],
+      );
+
+      res.json({
+        metrics: {
+          total: metrics[0]?.total || 0,
+          open: metrics[0]?.open_tickets || 0,
+          inProgress: metrics[0]?.in_progress || 0,
+          resolved: metrics[0]?.resolved || 0,
+          urgent: metrics[0]?.urgent || 0,
+          avgResponseTime: parseFloat(metrics[0]?.avg_response_hours) || 0,
+          avgResolutionTime: parseFloat(metrics[0]?.avg_resolution_hours) || 0,
+          slaCompliance,
+          agentCount: metrics[0]?.agent_count || 0,
+          satisfaction: 4.6, // Seria calculado a partir de feedbacks
+        },
+        trend,
+        priorityDistribution: priorityDist,
+        agentsPerformance: agents,
+        recentActivities: activities,
+      });
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: "Erro ao carregar dashboard" });
+    }
+  },
+);
+
+// Performance dos agentes
+app.get(
+  "/api/supervisor/agents-performance",
+  authenticate,
+  authorize("supervisor"),
+  async (req, res) => {
+    try {
+      const [userDepts] = await pool.query(
+        "SELECT department_id FROM user_departments WHERE user_id = ? AND is_supervisor = 1",
+        [req.user.id],
+      );
+
+      if (userDepts.length === 0) {
+        return res.status(403).json({ error: "Usuário não é supervisor" });
+      }
+
+      const departmentId = userDepts[0].department_id;
+
+      const [agents] = await pool.query(
+        `SELECT 
+        u.id, u.name, u.email,
+        COUNT(CASE WHEN t.status = 'resolved' THEN 1 END) as resolved,
+        COUNT(CASE WHEN t.status = 'in_progress' THEN 1 END) as in_progress,
+        AVG(CASE WHEN t.resolved_at IS NOT NULL THEN TIMESTAMPDIFF(HOUR, t.created_at, t.resolved_at) END) as avg_resolution,
+        ROUND(AVG(CASE WHEN t.resolved_at <= t.sla_resolution_deadline THEN 100 ELSE 0 END)) as sla_compliance,
+        AVG(CASE WHEN t.satisfaction IS NOT NULL THEN t.satisfaction END) as satisfaction
+      FROM users u
+      LEFT JOIN tickets t ON u.id = t.assigned_to
+      JOIN user_departments ud ON u.id = ud.user_id
+      WHERE ud.department_id = ? AND u.role = 'agent'
+      GROUP BY u.id
+      ORDER BY resolved DESC`,
+        [departmentId],
+      );
+
+      res.json(agents);
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: "Erro ao carregar performance" });
+    }
+  },
+);
+
 // Remover membro do departamento
 app.delete(
   "/api/admin/departments/:id/members/:userId",

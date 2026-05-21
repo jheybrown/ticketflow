@@ -1,4 +1,4 @@
-// Layout.js - Versão com menu específico para Admin
+// Layout.js - Com logo e tema claro/escuro
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
@@ -24,6 +24,8 @@ import {
   Chip,
   Collapse,
   CircularProgress,
+  Switch,
+  FormControlLabel,
 } from "@mui/material";
 import MenuIcon from "@mui/icons-material/Menu";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
@@ -48,24 +50,46 @@ import {
   Email as EmailIcon,
   Backup as BackupIcon,
   Assessment as AssessmentIcon,
+  Build as BuildIcon,
+  Brightness4 as DarkModeIcon,
+  Brightness7 as LightModeIcon,
 } from "@mui/icons-material";
 import { useAuth } from "../context/AuthContext";
+import { useThemeContext } from "../context/ThemeContext";
+import logoImage from "../assets/logo.png";
+import logoDarkImage from "../assets/logo-dark.png";
 
 const drawerWidth = 280;
 
 const Layout = ({ children }) => {
   const [open, setOpen] = useState(true);
   const [anchorEl, setAnchorEl] = useState(null);
-  const [openAdminMenu, setOpenAdminMenu] = useState(true); // Admin menu começa aberto
+  const [openAdminMenu, setOpenAdminMenu] = useState(true);
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const navigate = useNavigate();
   const location = useLocation();
   const { user, logout, hasRole, loading } = useAuth();
+  const { mode, toggleTheme } = useThemeContext();
 
   const isAdmin = user?.role === "admin";
   const isAgent = user?.role === "agent" || user?.role === "supervisor";
   const isRegularUser = user?.role === "user";
+
+  // Verificar se logo existe, caso contrário usar texto
+  const [logoExists, setLogoExists] = useState(false);
+  const [logoDarkExists, setLogoDarkExists] = useState(false);
+
+  useEffect(() => {
+    // Verificar se as imagens de logo existem
+    const img = new Image();
+    img.src = logoImage;
+    img.onload = () => setLogoExists(true);
+
+    const imgDark = new Image();
+    imgDark.src = logoDarkImage;
+    imgDark.onload = () => setLogoDarkExists(true);
+  }, []);
 
   useEffect(() => {
     if (isMobile) {
@@ -145,6 +169,13 @@ const Layout = ({ children }) => {
       path: "/admin/departments",
       roles: ["admin"],
       description: "Departamentos e membros",
+    },
+    {
+      text: "Configuração de Serviços",
+      icon: <BuildIcon />,
+      path: "/admin/services",
+      roles: ["admin"],
+      description: "Gerencie tipos de serviço e subcategorias",
     },
     {
       text: "Configurações de SLA",
@@ -264,15 +295,15 @@ const Layout = ({ children }) => {
                 sx={{
                   borderRadius: 2,
                   "&.Mui-selected": {
-                    bgcolor: "#fee2e2",
-                    "&:hover": { bgcolor: "#fecaca" },
+                    bgcolor: "rgba(220, 38, 38, 0.1)",
+                    "&:hover": { bgcolor: "rgba(220, 38, 38, 0.15)" },
                     "& .MuiListItemIcon-root": { color: "#dc2626" },
                     "& .MuiListItemText-primary": {
                       color: "#dc2626",
                       fontWeight: 600,
                     },
                   },
-                  "&:hover": { bgcolor: "#f1f5f9" },
+                  "&:hover": { bgcolor: "rgba(0, 0, 0, 0.04)" },
                 }}
               >
                 <ListItemIcon sx={{ color: "#64748b", minWidth: 40 }}>
@@ -283,7 +314,7 @@ const Layout = ({ children }) => {
                   secondary={item.description}
                   secondaryTypographyProps={{
                     fontSize: "0.7rem",
-                    color: "#94a3b8",
+                    color: "text.secondary",
                   }}
                 />
               </ListItemButton>
@@ -304,15 +335,15 @@ const Layout = ({ children }) => {
                 sx={{
                   borderRadius: 2,
                   "&.Mui-selected": {
-                    bgcolor: "#fee2e2",
-                    "&:hover": { bgcolor: "#fecaca" },
+                    bgcolor: "rgba(220, 38, 38, 0.1)",
+                    "&:hover": { bgcolor: "rgba(220, 38, 38, 0.15)" },
                     "& .MuiListItemIcon-root": { color: "#dc2626" },
                     "& .MuiListItemText-primary": {
                       color: "#dc2626",
                       fontWeight: 600,
                     },
                   },
-                  "&:hover": { bgcolor: "#f1f5f9" },
+                  "&:hover": { bgcolor: "rgba(0, 0, 0, 0.04)" },
                 }}
               >
                 <ListItemIcon sx={{ color: "#64748b", minWidth: 40 }}>
@@ -335,15 +366,15 @@ const Layout = ({ children }) => {
                     sx={{
                       borderRadius: 2,
                       "&.Mui-selected": {
-                        bgcolor: "#fee2e2",
-                        "&:hover": { bgcolor: "#fecaca" },
+                        bgcolor: "rgba(220, 38, 38, 0.1)",
+                        "&:hover": { bgcolor: "rgba(220, 38, 38, 0.15)" },
                         "& .MuiListItemIcon-root": { color: "#dc2626" },
                         "& .MuiListItemText-primary": {
                           color: "#dc2626",
                           fontWeight: 600,
                         },
                       },
-                      "&:hover": { bgcolor: "#f1f5f9" },
+                      "&:hover": { bgcolor: "rgba(0, 0, 0, 0.04)" },
                     }}
                   >
                     <ListItemIcon sx={{ color: "#64748b", minWidth: 40 }}>
@@ -370,15 +401,15 @@ const Layout = ({ children }) => {
               sx={{
                 borderRadius: 2,
                 "&.Mui-selected": {
-                  bgcolor: "#fee2e2",
-                  "&:hover": { bgcolor: "#fecaca" },
+                  bgcolor: "rgba(220, 38, 38, 0.1)",
+                  "&:hover": { bgcolor: "rgba(220, 38, 38, 0.15)" },
                   "& .MuiListItemIcon-root": { color: "#dc2626" },
                   "& .MuiListItemText-primary": {
                     color: "#dc2626",
                     fontWeight: 600,
                   },
                 },
-                "&:hover": { bgcolor: "#f1f5f9" },
+                "&:hover": { bgcolor: "rgba(0, 0, 0, 0.04)" },
               }}
             >
               <ListItemIcon sx={{ color: "#64748b", minWidth: 40 }}>
@@ -392,6 +423,34 @@ const Layout = ({ children }) => {
     );
   };
 
+  // Logo component
+  const Logo = () => {
+    const currentLogo =
+      mode === "dark" && logoDarkExists ? logoDarkImage : logoImage;
+    const hasLogo = mode === "dark" ? logoDarkExists : logoExists;
+
+    if (hasLogo) {
+      return (
+        <Box
+          component="img"
+          src={currentLogo}
+          alt="Logo"
+          sx={{
+            height: 40,
+            width: "auto",
+            objectFit: "contain",
+          }}
+        />
+      );
+    }
+
+    return (
+      <Typography variant="h6" noWrap sx={{ fontWeight: 700 }}>
+        <span style={{ color: "#dc2626" }}>Ticket</span>Flow
+      </Typography>
+    );
+  };
+
   // ==================== RENDER ====================
   return (
     <Box sx={{ display: "flex", minHeight: "100vh" }}>
@@ -400,7 +459,7 @@ const Layout = ({ children }) => {
         position="fixed"
         sx={{
           zIndex: theme.zIndex.drawer + 1,
-          backgroundColor: "white",
+          backgroundColor: "background.paper",
           color: "text.primary",
           boxShadow: "0 1px 3px 0 rgb(0 0 0 / 0.1)",
         }}
@@ -414,12 +473,20 @@ const Layout = ({ children }) => {
             >
               <MenuIcon />
             </IconButton>
+            <Logo />
             <Typography variant="h6" noWrap sx={{ fontWeight: 700 }}>
               <span style={{ color: "#dc2626" }}>Tiko</span> Management System
             </Typography>
           </Box>
 
           <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+            {/* Theme Toggle Button */}
+            <Tooltip title={mode === "dark" ? "Modo Claro" : "Modo Escuro"}>
+              <IconButton onClick={toggleTheme} color="inherit">
+                {mode === "dark" ? <LightModeIcon /> : <DarkModeIcon />}
+              </IconButton>
+            </Tooltip>
+
             <Tooltip title="Notificações">
               <IconButton>
                 <Badge badgeContent={3} color="error">
@@ -455,6 +522,17 @@ const Layout = ({ children }) => {
                 <PersonIcon sx={{ mr: 1, fontSize: 20 }} />
                 <Typography>Meu Perfil</Typography>
               </MenuItem>
+              <MenuItem onClick={toggleTheme}>
+                {mode === "dark" ? (
+                  <LightModeIcon sx={{ mr: 1, fontSize: 20 }} />
+                ) : (
+                  <DarkModeIcon sx={{ mr: 1, fontSize: 20 }} />
+                )}
+                <Typography>
+                  {mode === "dark" ? "Modo Claro" : "Modo Escuro"}
+                </Typography>
+              </MenuItem>
+              <Divider />
               <MenuItem onClick={handleLogout}>
                 <LogoutIcon sx={{ mr: 1, fontSize: 20, color: "#dc2626" }} />
                 <Typography color="#dc2626">Sair</Typography>
@@ -475,7 +553,8 @@ const Layout = ({ children }) => {
           "& .MuiDrawer-paper": {
             width: drawerWidth,
             boxSizing: "border-box",
-            borderRight: "1px solid #e2e8f0",
+            borderRight: "1px solid",
+            borderColor: "divider",
           },
         }}
       >
@@ -485,11 +564,18 @@ const Layout = ({ children }) => {
           </IconButton>
         </Toolbar>
 
+        {/* Logo no sidebar */}
+
         {/* Perfil do usuário */}
         <Box
-          sx={{ p: 2, textAlign: "center", borderBottom: "1px solid #e2e8f0" }}
+          sx={{
+            p: 2,
+            textAlign: "center",
+            borderBottom: "1px solid",
+            borderColor: "divider",
+          }}
         >
-          <Typography variant="subtitle2" color="textSecondary" gutterBottom>
+          <Typography variant="subtitle2" color="text.secondary" gutterBottom>
             Logado como
           </Typography>
           <Typography variant="body2" fontWeight={600}>
@@ -520,11 +606,18 @@ const Layout = ({ children }) => {
         {renderMenu()}
 
         {/* Footer */}
-        <Box sx={{ p: 2, borderTop: "1px solid #e2e8f0", textAlign: "center" }}>
-          <Typography variant="caption" color="textSecondary">
+        <Box
+          sx={{
+            p: 2,
+            borderTop: "1px solid",
+            borderColor: "divider",
+            textAlign: "center",
+          }}
+        >
+          <Typography variant="caption" color="text.secondary">
             TicketFlow v1.0.0
           </Typography>
-          <Typography variant="caption" color="textSecondary" display="block">
+          <Typography variant="caption" color="text.secondary" display="block">
             {isAdmin
               ? "Painel Administrativo"
               : isAgent
@@ -542,7 +635,7 @@ const Layout = ({ children }) => {
           p: 3,
           width: { sm: `calc(100% - ${drawerWidth}px)` },
           mt: 8,
-          backgroundColor: "#f8fafc",
+          backgroundColor: "background.default",
           minHeight: "100vh",
         }}
       >

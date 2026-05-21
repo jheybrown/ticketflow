@@ -1,3 +1,4 @@
+// pages/auth/Login.js
 import React, { useState } from "react";
 import {
   Container,
@@ -54,7 +55,7 @@ const Login = () => {
         minHeight: "100vh",
         display: "flex",
         alignItems: "center",
-        background: "linear-gradient(135deg, #dc2626 0%, #7f1d1d 100%)",
+        background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
       }}
     >
       <Container maxWidth="sm">
@@ -63,7 +64,7 @@ const Login = () => {
           sx={{
             p: 4,
             borderRadius: 4,
-            backdropFilter: "blur(10px)",
+            backgroundColor: "background.paper",
           }}
         >
           <Box textAlign="center" mb={4}>
